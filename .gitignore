@@ -1,31 +1,8 @@
-# Virtual environment
-venv/
-
-# Dataset
-dataset/
-
-# Python cache
+node_modules/
+dist/
+.env
 __pycache__/
 *.pyc
-
-# Model files
-*.h5
-*.pth
-*.pt
-*.ckpt
-
-# Model weights
-weights/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Environment files
-.env
-
-# VS Code settings
-.vscode/
-
-# OS files
-Thumbs.db
-.DS_Store
+backend/storage/
+backend/weights/*
+!backend/weights/.gitkeep
