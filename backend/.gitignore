@@ -1,6 +1,37 @@
-.env
-storage/
+
+# Virtual environment
+venv/
+
+# Dataset
+dataset/
+
+# Python cache
 __pycache__/
+*.pyc
 .pytest_cache/
+
+# Model files
+*.h5
+*.pth
+*.pt
+*.ckpt
+
+# Model weights
 weights/*
 !weights/.gitkeep
+
+# Storage
+storage/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment files
+.env
+
+# VS Code settings
+.vscode/
+
+# OS files
+Thumbs.db
+.DS_Store

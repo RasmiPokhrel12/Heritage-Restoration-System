@@ -1,3 +1,5 @@
+
+# Backend dependencies
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.30
 sqlalchemy>=2.0,<2.1
@@ -9,8 +11,19 @@ numpy>=1.26
 opencv-python-headless>=4.9
 pyjwt>=2.8
 bcrypt>=4.1
-psycopg[binary]>=3.1      # PostgreSQL driver (only used once DATABASE_URL points to Postgres)
+psycopg[binary]>=3.1
 alembic>=1.13
-# --- dev / test ---
+
+# AI/ML dependencies
+imagehash
+pillow-avif-plugin
+scikit-image
+tensorflow
+torch
+simple-lama-inpainting
+py-real-esrgan
+huggingface_hub<0.26
+
+# Development and testing
 pytest>=8.0
 httpx>=0.27
