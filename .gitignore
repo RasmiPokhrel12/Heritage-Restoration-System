@@ -1,8 +1,22 @@
-node_modules/
-dist/
-.env
+# Virtual environments
+.venv/
+venv/
+
+# Datasets
+dataset/
+
+# Model files
+*.h5
+*.pth
+*.pt
+*.ckpt
+
+# Model weights
+weights/
+
+# Python cache
 __pycache__/
 *.pyc
-backend/storage/
-backend/weights/*
-!backend/weights/.gitkeep
+
+# Environment variables
+.env
