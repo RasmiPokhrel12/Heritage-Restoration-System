@@ -8,7 +8,7 @@ from tensorflow.keras import backend as K
 # ---- Config ----
 SYNTHETIC_ROOT = 'dataset/synthetic_damage'
 OUTPUT_ROOT = 'dataset/mask_diagnostic_results'
-UNET_MODEL_PATH = 'best_unet_damage_model_v4.h5'
+UNET_MODEL_PATH = 'best_unet_damage_model_v3.h5'
 IMG_SIZE = 224
 MASK_THRESHOLD = 0.5
 IOU_FLAG_THRESHOLD = 0.3  # flag any sample scoring below this for inspection

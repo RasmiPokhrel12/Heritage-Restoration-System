@@ -11,7 +11,7 @@ from ..registry import load_labels
 
 class RealDamageDetector:
     def __init__(self, weights_dir: Path):
-        model_path = weights_dir / "best_unet_damage_model_v4.h5"
+        model_path = weights_dir / "best_unet_damage_model_v3.h5"
         if not model_path.is_file():
             raise FileNotFoundError(
                 f"Damage-segmentation model not found at {model_path}. "

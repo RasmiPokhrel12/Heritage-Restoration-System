@@ -18,7 +18,7 @@ def _install_module(monkeypatch, name, **attributes):
 
 
 def test_real_damage_detector_loads_checkpoint_and_returns_source_size_mask(tmp_path, monkeypatch):
-    weights = tmp_path / "best_unet_damage_model_v4.h5"
+    weights = tmp_path / "best_unet_damage_model_v3.h5"
     weights.touch()
 
     class Model:

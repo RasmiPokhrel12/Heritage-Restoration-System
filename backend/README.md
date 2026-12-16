@@ -72,7 +72,7 @@ recognizer loads these files from `AI_WEIGHTS_DIR`.
 
 The synthetic-damage/U-Net commands are available as `python run.py gen-damage` and
 `python run.py train-unet`. The U-Net provider expects
-`weights/best_unet_damage_model_v4.h5`. The LaMa and ESRGAN providers are integrated; ESRGAN
+`weights/best_unet_damage_model_v3.h5`. The LaMa and ESRGAN providers are integrated; ESRGAN
 expects `weights/RealESRGAN_x4plus.pth`. See
 [`../docs/AI_INTEGRATION.md`](../docs/AI_INTEGRATION.md) for all required model files.
 

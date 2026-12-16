@@ -29,7 +29,7 @@ def ai_status():
     missing = []
 
     required_weights = {
-        "damage_detector": "best_unet_damage_model_v4.h5",
+        "damage_detector": "best_unet_damage_model_v3.h5",
         "enhancer": "RealESRGAN_x4plus.pth",
         "recognizer": "heritage_resnet50.keras",
     }
