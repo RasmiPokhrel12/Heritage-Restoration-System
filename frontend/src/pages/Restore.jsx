@@ -153,7 +153,7 @@ export default function Restore() {
                   </div>
                 </>
               ) : job.recognition && (
-                <p className="msg msg--note">No history record exists for this monument yet. An administrator can add one.</p>
+                <p className="msg msg--note">No history record exists for this monument yet.</p>
               )}
             </div>
           )}

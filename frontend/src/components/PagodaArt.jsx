@@ -1,12 +1,12 @@
 import { useId } from 'react';
 
 /** Hand-drawn pagoda used in the hero. `damaged` adds missing chunks, cracks and staining. */
-export default function PagodaArt({ damaged = false }) {
+export default function PagodaArt({ damaged = false, preserveAspectRatio }) {
   const id = useId().replace(/:/g, '');
   const roofs = [{ y: 290, w: 230 }, { y: 225, w: 190 }, { y: 160, w: 150 }, { y: 100, w: 110 }];
   const sky = `url(#sky${id})`;
   return (
-    <svg viewBox="0 0 600 420" role="img" aria-label={damaged ? 'Damaged pagoda illustration' : 'Restored pagoda illustration'}
+    <svg viewBox="0 0 600 420" preserveAspectRatio={preserveAspectRatio} role="img" aria-label={damaged ? 'Damaged pagoda illustration' : 'Restored pagoda illustration'}
          style={damaged ? { filter: 'saturate(.55) contrast(.95)' } : undefined}>
       <defs>
         <linearGradient id={`sky${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="420">
