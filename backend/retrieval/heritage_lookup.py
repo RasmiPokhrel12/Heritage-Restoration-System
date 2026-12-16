@@ -4,8 +4,8 @@ import json
 import os
 
 DB_PATH = 'heritage.db'
-MODEL_PATH = 'best_model.h5'
-CLASS_NAMES_PATH = 'class_names.json'
+MODEL_PATH = 'models/best_model.h5'
+CLASS_NAMES_PATH = 'models/class_names.json'
 IMG_SIZE = 224
 
 
@@ -53,7 +53,7 @@ def recognize_image(image_path):
         class_names = json.load(f)
 
     model = load_model(MODEL_PATH)
-    img = Image.open(image_path).convert('RGB').resize((IMG_SIZE, IMG_SIZE))
+    img = Image.open(image_path).convert('RGB').resize((IMG_SIZE, IMG_SIZE), Image.Resampling.LANCZOS)
     arr = preprocess_input(np.expand_dims(np.array(img, dtype=np.float32), axis=0))
     probs = model.predict(arr, verbose=0)[0]
     idx = int(np.argmax(probs))
