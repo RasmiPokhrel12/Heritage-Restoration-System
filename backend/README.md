@@ -1,34 +1,50 @@
-# Heritage Artifact Restoration & Virtual Tour System — Backend
+# Backend and model-training guide
 
-Pipeline: **Preprocessing → Damage Detection (U-Net) → Restoration (LaMa) → Enhancement (Real-ESRGAN) → Recognition (ResNet50) → Information Retrieval (SQLite) → Virtual Tour**
+The web application is a FastAPI service; `run.py` is for the offline dataset and training commands.
+The repository and its zip do **not** include the source image dataset or trained weights.
 
-## Setup (Windows PowerShell, Python 3.11)
-```
-py -3.11 -m venv venv
+## Run the web app (Windows PowerShell)
+
+From the repository root, in the first terminal:
+
+```powershell
+cd backend
+py -3 -m venv venv
 .\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+uvicorn app.main:app --reload
 ```
-Run every command from THIS folder (paths are relative to it).
 
-## Folder layout
-| Folder | Contents |
-|---|---|
-| `preprocessing/` | count, clean, resize, split, augment, normalize, merge |
-| `recognition/` | ResNet50 training, evaluation, single-image prediction |
-| `damage_detection/` | synthetic damage generator, U-Net training / visualization / diagnostics |
-| `restoration/` | U-Net + LaMa evaluation (PSNR/SSIM) |
-| `enhancement/` | production U-Net -> LaMa -> ESRGAN batch demo |
-| `retrieval/` | SQLite heritage database builder + lookup |
-| `tour/` | browser-based virtual tour generator |
-| `pipeline/` | `main_system.py`: the full system on one image |
-| `experiments/` | evidence of rejected approaches (classical OpenCV detection, ESRGAN fidelity test) |
-| `models/` | trained models go here (not included, too large) |
-| `dataset/` | your images go here (not included) |
-| `docs/` | progress report and defense Q&A guides |
+In a second terminal:
 
-## Run order
-Dataset layout: `dataset/Artifacts/<class>/` and `dataset/Monuments/<class>/`.
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
+
+Open http://localhost:5173. The API and interactive docs are at http://localhost:8000 and
+http://localhost:8000/docs. The default configuration uses SQLite and mock AI providers.
+Change the development admin password and `SECRET_KEY` in `backend/.env` before deployment.
+
+## Prepare and train the recognition model
+
+Put image files into class folders under both source categories:
+
+```text
+backend/dataset/
+  Artifacts/<label>/*.jpg
+  Monuments/<label>/*.jpg
+```
+
+Use the exact class labels in `app/ai/labels.json`. The training code validates that all three
+splits contain the same classes and that the class names match the web app. If your dataset has
+different classes, update `labels.json` and the corresponding artifact records before training.
+
+From `backend`, run:
+
+```powershell
 python run.py count
 python run.py clean-corrupt
 python run.py clean-duplicates
@@ -37,27 +53,31 @@ python run.py split
 python run.py augment
 python run.py normalize
 python run.py merge
-python run.py train-recognition       # -> models/best_model.h5, models/class_names.json
+python run.py train-recognition
 python run.py eval-recognition
-python run.py gen-damage              # -> dataset/synthetic_damage/
-python run.py train-unet              # -> models/best_unet_damage_model_v3.h5
-python run.py viz-unet
-python run.py restore-eval            # first run downloads LaMa weights
-python run.py enhance-demo            # first run downloads Real-ESRGAN weights
-python run.py build-db                # -> heritage.db
 ```
 
-## Using the finished system
-```
-python run.py system "path\to\image.jpg"       # recognition + info + damage + restore + enhance + tour
-python run.py lookup Nyatapola                 # or an image path
-python run.py tour Nyatapola
-```
-Outputs: `system_outputs/<image>/` (mask, restored, enhanced) and `tours/<Class>/index.html`.
+The two `clean-*` commands remove corrupt/duplicate files from the source dataset; keep a backup
+of the originals before running them.
 
-## Notes
-- Trained models are NOT in this zip. Copy `best_model.h5`, `class_names.json` and `best_unet_damage_model_v3.h5` from your existing project into `models/`.
-- Final damage model is v3 (224x224, no CLAHE). CLAHE (v4) was tested and rejected.
-- ESRGAN blend ratio is `BLEND_ALPHA` in `pipeline/main_system.py` (default 0.5); the batch demo in `enhancement/final_enhance.py` has its own value.
-- Heritage descriptions in `retrieval/build_heritage_db.py` are general-knowledge text: verify before citing.
-- Virtual tour photos come from `dataset/split/Monuments/`. Real 360 panoramas: put `tours/<Class>.jpg`.
+`merge` combines normalized `Artifacts` and `Monuments` data into
+`dataset/final_combined/{train,val,test}`. If same-class files have the same filename but
+different contents, the incoming filename is prefixed with its source category instead of
+overwriting the first file. Re-running the merge is safe for unchanged inputs.
+
+Training saves `weights/heritage_resnet50.keras` and `weights/class_names.json`. The web app's
+recognizer loads these files when `AI_RECOGNIZER=real` is set in `backend/.env`; other pipeline
+components remain mock until their own providers and weights are implemented.
+
+The optional synthetic-damage/U-Net experiments are available as `python run.py gen-damage` and
+`python run.py train-unet`. They are research scripts and are not yet wired to the web app's
+real damage-detector provider. LaMa and ESRGAN providers are also placeholders; see
+[`../docs/AI_INTEGRATION.md`](../docs/AI_INTEGRATION.md).
+
+## Checks
+
+```powershell
+python -m pytest
+```
+
+From `frontend`, run `npm run build`.

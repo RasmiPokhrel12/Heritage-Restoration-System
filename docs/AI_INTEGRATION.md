@@ -1,84 +1,56 @@
-# AI integration guide (for the teammate who trains the models)
+# AI integration guide
 
-The web app never imports a model directly. It talks to **four small interfaces** defined in
-`backend/app/ai/interfaces.py`. Right now each one is filled by an OpenCV stand-in (`providers/mock.py`) so the
-whole site works today. To plug in the trained models you only edit **one file**: `backend/app/ai/providers/real.py`.
+The web app uses the four interfaces in `backend/app/ai/interfaces.py`. Damage detection, LaMa
+restoration, and ESRGAN enhancement currently use OpenCV demo providers; their real providers are
+not implemented. Heritage recognition can be trained with the scripts in `backend/recognition/`
+and is implemented in `backend/app/ai/providers/real.py`.
 
-## 1. The contract
+## Model contract
 
 | Component | Method | Input | Output |
 |---|---|---|---|
 | `DamageDetector` | `detect(image)` | RGB image | `DamageResult(mask)` |
-| `Restorer` (LaMa) | `restore(image, mask)` | RGB image + mask | RGB image, **same size** as input |
+| `Restorer` (LaMa) | `restore(image, mask)` | RGB image + mask | RGB image, same size as input |
 | `Enhancer` (ESRGAN) | `enhance(image)` | RGB image | RGB image (usually 2x / 4x larger) |
 | `Recognizer` (CNN) | `recognize(image)` | RGB image | `RecognitionResult(label, confidence, top_k)` |
 
 Data conventions:
 
-* **Image** = `numpy.ndarray`, shape `(H, W, 3)`, dtype `uint8`, **RGB** order (OpenCV loads BGR, so convert).
-* **Mask** = `numpy.ndarray`, shape `(H, W)`, dtype `uint8`, **255 = damaged**, 0 = intact.
-  LaMa implementations often want 1 = hole; convert inside `RealRestorer`.
-* LaMa usually needs height/width divisible by 8: pad inside `restore()` and crop back so the output matches the input size.
-* Images reaching your code are already resized (longest side <= `MAX_IMAGE_SIDE`, default 1024), denoised and contrast-adjusted
-  by `services/preprocessing.py`. Do model-specific normalisation (e.g. /255, mean/std) **inside** your class,
-  exactly as in training.
+* Image: `numpy.ndarray`, shape `(H, W, 3)`, dtype `uint8`, RGB order.
+* Mask: `numpy.ndarray`, shape `(H, W)`, dtype `uint8`, 255 = damaged, 0 = intact.
+* LaMa may require dimensions divisible by 8; pad and crop within the restorer.
+* Images are preprocessed and capped by `services/preprocessing.py`; model-specific normalization
+  must match the model's training pipeline.
 
-The pipeline validates every return value and, if something is wrong, fails the job with a message that says what to fix
-(for example "Restorer.restore() returned dtype float32; expected uint8").
+The pipeline validates model outputs and records clear failures on the restoration job.
 
-## 2. Steps
+## Train and enable recognition
 
-1. Copy weight files into `backend/weights/` (git-ignored).
-2. Open `backend/app/ai/providers/real.py`. In each class:
-   * load the model once in `__init__` (never per request),
-   * implement the method following the table above.
-   Keep heavy imports (`torch`, `tensorflow`) inside the class so the mock mode still runs without them.
-3. Add the packages to `backend/requirements.txt` (torch, torchvision, etc.).
-4. Switch on in `backend/.env`:
-   ```
-   AI_PROVIDER=real
-   ```
-   or one component at a time while the others are not ready:
-   ```
+1. Follow `backend/README.md` to prepare `backend/dataset/` and run the recognition training commands.
+2. Training creates `backend/weights/heritage_resnet50.keras` and `backend/weights/class_names.json`.
+3. The dataset class names and their output order must exactly match `backend/app/ai/labels.json`.
+   The trainer validates this before training; the app validates it before loading the model.
+4. In `backend/.env`, leave the other providers in mock mode and set:
+
+   ```text
    AI_PROVIDER=mock
    AI_RECOGNIZER=real
-   AI_RESTORER=real
    ```
-5. Restart the backend and check `GET http://localhost:8000/api/v1/ai/status`: each component should say `real`.
-   The "demo mode" note on the Restore page disappears when nothing is mock any more.
-6. Run the contract tests: `cd backend && AI_PROVIDER=real pytest tests/test_ai_contract.py`.
-7. Upload a real damaged photo in the UI and look at the result. The admin dashboard lists recent jobs.
 
-## 3. Class labels (important)
+5. Restart the backend. `GET http://localhost:8000/api/v1/ai/status` should report recognition as
+   `real`; the other components remain `mock`, so the UI continues to indicate demo mode.
 
-The recognizer returns a text label. That label **must exactly match** an entry in `backend/app/ai/labels.json`, and the same
-string is stored as `class_label` on an artifact record in the database; this is how a prediction turns into history text.
+The recognizer uses the same 224x224 ResNet50 preprocessing as the training pipeline and loads
+the model once. Each predicted label must also match an `Artifact.class_label` in the database
+for historical information to be found. Add or edit those records in **Admin > Artifacts**.
 
-* `labels.json` order = the order of your model's output neurons (index `i` <-> `labels[i]`).
-* New class? Add it to `labels.json`, retrain, then in **Admin > Artifacts** create (or edit) the record and choose that class.
-  The admin form only offers classes from `labels.json`, and warns if one is already linked.
-* The seven sample labels are placeholders. Replace them with the real classes of your dataset
-  (and update `app/seed.py` or re-enter the records in the admin dashboard).
+## Remaining real providers
 
-## 4. If the models run somewhere else (Colab, another server)
+`RealDamageDetector`, `RealRestorer`, and `RealEnhancer` are still placeholders and raise
+`NotImplementedError`. Implement each provider against the interface contract before setting its
+`AI_DAMAGE_DETECTOR`, `AI_RESTORER`, or `AI_ENHANCER` variable to `real`. Keep heavyweight imports
+inside provider initialization so mock mode remains lightweight.
 
-Keep the same four classes in `real.py`, but make each method call your own HTTP service (send the image as PNG,
-receive PNG / JSON). Nothing else in the web app changes.
-
-## 5. Performance notes
-
-* Jobs run in a background thread so the upload request returns immediately and the UI polls for progress.
-* One uvicorn worker keeps a single copy of the models in memory. With a GPU model, do not raise the worker count
-  without thinking about memory. If many users upload at once, move `run_job` to a queue (Celery / RQ); the function
-  already takes only a `job_id`, so that change is small.
-* Inputs are capped (`MAX_IMAGE_SIDE`) and outputs are capped (`MAX_OUTPUT_SIDE`, default 2048) so ESRGAN x4 does not produce
-  huge textures for the 3D tour.
-
-## 6. Checklist
-
-- [ ] weights in `backend/weights/`
-- [ ] four classes implemented in `real.py`
-- [ ] `labels.json` matches the training classes, in training order
-- [ ] artifact records created for each class (Admin > Artifacts)
-- [ ] `/api/v1/ai/status` shows `real`
-- [ ] `pytest tests/test_ai_contract.py` passes with `AI_PROVIDER=real`
+The model files in `backend/weights/` and training data are git-ignored and are not included in
+the repository. If models run in Colab or another server, the same provider interfaces can call
+that service while preserving the web-app API.

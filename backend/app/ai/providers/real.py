@@ -1,19 +1,12 @@
+"""Production AI providers.
+
+The recognition provider is implemented; damage detection, restoration, and enhancement remain
+placeholders. See docs/AI_INTEGRATION.md for the model contract and training workflow.
 """
->>> THIS IS THE FILE YOUR FRIEND EDITS. <<<
-
-Implement the four classes below using the trained models, then set AI_PROVIDER=real in backend/.env
-(or switch one component at a time with AI_RESTORER=real, AI_RECOGNIZER=real, ...).
-
-Rules (full details in docs/AI_INTEGRATION.md):
-  * Inputs/outputs are RGB uint8 numpy arrays; masks are (H, W) uint8 with 255 = damaged.
-  * Load weights ONCE in __init__ (not per request). Put weight files in backend/weights/.
-  * Recognizer labels must be exactly the strings in app/ai/labels.json.
-  * Keep heavy imports (torch, tensorflow) INSIDE the classes so the mock mode never needs them.
-
-The bodies below are skeletons - the comments show where typical code goes. They have not been run against
-real weights.
-"""
+import json
 from pathlib import Path
+
+import numpy as np
 
 from ..interfaces import DamageResult, Image, Mask, RecognitionResult
 from ..registry import load_labels
@@ -54,16 +47,58 @@ class RealEnhancer:
 class RealRecognizer:
     def __init__(self, weights_dir: Path):
         self.labels = load_labels()   # index i of the model output <-> self.labels[i]
-        # TODO: load the trained CNN classifier once.
-        raise NotImplementedError("RealRecognizer is not implemented yet")
+        model_path = weights_dir / "heritage_resnet50.keras"
+        class_names_path = weights_dir / "class_names.json"
+        if not model_path.is_file():
+            raise FileNotFoundError(
+                f"Recognition model not found at {model_path}. "
+                "Train it with `python run.py train-recognition`."
+            )
+        if not class_names_path.is_file():
+            raise FileNotFoundError(
+                f"Training label metadata not found at {class_names_path}. "
+                "Retrain with `python run.py train-recognition`."
+            )
+
+        trained_labels = json.loads(class_names_path.read_text(encoding="utf-8"))
+        if trained_labels != self.labels:
+            raise ValueError(
+                "Recognition model labels do not match app/ai/labels.json. "
+                "Update the training dataset labels and retrain before enabling this recognizer."
+            )
+
+        from PIL import Image as PILImage
+        from tensorflow.keras.applications.resnet50 import preprocess_input
+        from tensorflow.keras.models import load_model
+
+        self.PILImage = PILImage
+        self.resample_filter = PILImage.Resampling.LANCZOS
+        self.preprocess_input = preprocess_input
+        self.model = load_model(model_path, compile=False)
+        if self.model.output_shape[-1] != len(self.labels):
+            raise ValueError(
+                f"Recognition model has {self.model.output_shape[-1]} outputs, "
+                f"but app/ai/labels.json has {len(self.labels)} labels."
+            )
 
     def recognize(self, image: Image) -> RecognitionResult:
-        # TODO: preprocess (resize/normalize exactly as in training) -> softmax -> pick top-k
-        # probs = ...
-        # top = probs.argsort()[::-1][:3]
-        # return RecognitionResult(label=self.labels[top[0]], confidence=float(probs[top[0]]),
-        #                          top_k=[(self.labels[i], float(probs[i])) for i in top])
-        raise NotImplementedError
+        resized = np.asarray(
+            self.PILImage.fromarray(image).resize((224, 224), self.resample_filter)
+        )
+        batch = self.preprocess_input(
+            np.expand_dims(resized.astype(np.float32), axis=0)
+        )
+        probabilities = np.asarray(self.model.predict(batch, verbose=0))[0]
+        if probabilities.shape != (len(self.labels),) or not np.isfinite(probabilities).all():
+            raise ValueError("Recognition model returned invalid class probabilities.")
+
+        top_indices = np.argsort(probabilities)[::-1][: min(3, len(self.labels))]
+        top_k = [(self.labels[i], float(probabilities[i])) for i in top_indices]
+        return RecognitionResult(
+            label=top_k[0][0],
+            confidence=top_k[0][1],
+            top_k=top_k,
+        )
 
 
 def build_damage_detector(weights_dir: Path) -> RealDamageDetector: return RealDamageDetector(weights_dir)

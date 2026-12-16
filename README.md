@@ -28,25 +28,31 @@ heritage-vision/
 └── docker-compose.yml      PostgreSQL + backend + frontend
 ```
 
-## Run it locally (no AI models, no PostgreSQL needed)
+## Run locally (Windows PowerShell)
 
-Backend (Python 3.11+):
-```bash
+Backend (Python 3.11+), from the repository root:
+```powershell
 cd backend
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env                                   # Windows: copy .env.example .env
+py -3 -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 uvicorn app.main:app --reload
 ```
-API docs (Swagger): http://localhost:8000/docs
+If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process Bypass` in that terminal,
+then activate the environment. API docs (Swagger): http://localhost:8000/docs.
 
 Frontend (Node 18+), in a second terminal:
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 Open http://localhost:5173. The Vite dev server forwards `/api` and `/media` to port 8000.
+
+For the dataset preparation and classifier training commands, see
+[`backend/README.md`](backend/README.md). Training images and model weights are not included;
+you need to provide the dataset before running those steps.
 
 Admin: http://localhost:5173/admin/login. Username `admin`, password from `ADMIN_PASSWORD` in `.env`
 (default `admin12345`; **change it before any real deployment**, and set a long random `SECRET_KEY`).
@@ -55,7 +61,7 @@ Admin: http://localhost:5173/admin/login. Username `admin`, password from `ADMIN
 
 | | Where | Today | Later |
 |---|---|---|---|
-| **AI models** | `backend/app/ai/providers/real.py`, switch with `AI_PROVIDER` in `.env` | OpenCV stand-ins (UI shows a "demo mode" note) | Teammate's LaMa, ESRGAN, CNN: see [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) |
+| **AI models** | `backend/app/ai/providers/real.py`, switch with `AI_PROVIDER` in `.env` | OpenCV stand-ins (UI shows a "demo mode" note) | ResNet50 recognition can be trained with `backend/run.py`; LaMa, ESRGAN and damage detection still need providers/weights: see [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) |
 | **Database** | `DATABASE_URL` in `.env` | SQLite file | PostgreSQL: see [docs/POSTGRESQL.md](docs/POSTGRESQL.md) |
 
 ## How the proposal maps to the code
@@ -74,8 +80,10 @@ Admin: http://localhost:5173/admin/login. Username `admin`, password from `ADMIN
 ## Tests
 
 ```bash
-cd backend && pytest          # 11 tests: API, full pipeline, validation, admin CRUD, AI contract
-cd frontend && npm run build  # build check
+cd backend
+python -m pytest
+cd ../frontend
+npm run build
 ```
 
 ## Things to know

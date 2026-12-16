@@ -1,36 +1,74 @@
-import os
+"""Merge normalized Artifacts and Monuments splits without losing name collisions."""
+import filecmp
 import shutil
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+SOURCE_ROOTS = (
+    BASE_DIR / "dataset" / "final" / "Artifacts",
+    BASE_DIR / "dataset" / "final" / "Monuments",
+)
+OUTPUT_ROOT = BASE_DIR / "dataset" / "final_combined"
+SPLITS = ("train", "val", "test")
+
+
+def _same_file(first: Path, second: Path) -> bool:
+    return second.is_file() and filecmp.cmp(first, second, shallow=False)
+
+
+def _destination_for(source: Path, destination_dir: Path, source_name: str) -> Path:
+    destination = destination_dir / source.name
+    if not destination.exists() or _same_file(source, destination):
+        return destination
+
+    stem, suffix = source.stem, source.suffix
+    candidate = destination_dir / f"{source_name}__{stem}{suffix}"
+    index = 2
+    while candidate.exists() and not _same_file(source, candidate):
+        candidate = destination_dir / f"{source_name}__{stem}_{index}{suffix}"
+        index += 1
+    return candidate
+
 
 def merge_split(source_roots, output_root, split_name):
-    """
-    Merges Artifacts/<split> and Monuments/<split> into one folder
-    with all 12 class subfolders.
-    """
-    for source_root in source_roots:
-        split_path = os.path.join(source_root, split_name)
-        if not os.path.isdir(split_path):
-            continue
-        
-        for class_name in os.listdir(split_path):
-            class_path = os.path.join(split_path, class_name)
-            if not os.path.isdir(class_path):
+    """Merge a split, prefixing colliding filenames instead of overwriting them."""
+    split_sources = [
+        (Path(source_root), Path(source_root) / split_name)
+        for source_root in source_roots
+        if (Path(source_root) / split_name).is_dir()
+    ]
+    if not split_sources:
+        raise FileNotFoundError(
+            f"No source folders found for '{split_name}'. Expected <source_root>/{split_name}."
+        )
+
+    copied = 0
+    output_split = Path(output_root) / split_name
+    for source_root, split_path in split_sources:
+        for class_path in sorted(split_path.iterdir()):
+            if not class_path.is_dir():
                 continue
-            
-            dest_class_path = os.path.join(output_root, split_name, class_name)
-            os.makedirs(dest_class_path, exist_ok=True)
-            
-            for filename in os.listdir(class_path):
-                src = os.path.join(class_path, filename)
-                dst = os.path.join(dest_class_path, filename)
-                shutil.copy2(src, dst)
-    
-    print(f"{split_name}: merged successfully")
+
+            destination_dir = output_split / class_path.name
+            destination_dir.mkdir(parents=True, exist_ok=True)
+            for source in sorted(class_path.iterdir()):
+                if not source.is_file():
+                    continue
+                destination = _destination_for(source, destination_dir, source_root.name)
+                if _same_file(source, destination):
+                    continue
+                shutil.copy2(source, destination)
+                copied += 1
+
+    print(f"{split_name}: merged {copied} files into {output_split}")
+    return copied
 
 
-source_roots = ['dataset/final/Artifacts', 'dataset/final/Monuments']
-output_root = 'dataset/final_combined'
+def main() -> None:
+    for split_name in SPLITS:
+        merge_split(SOURCE_ROOTS, OUTPUT_ROOT, split_name)
+    print(f"All splits merged into {OUTPUT_ROOT}")
 
-for split_name in ['train', 'val', 'test']:
-    merge_split(source_roots, output_root, split_name)
 
-print("All splits merged into dataset/final_combined")
+if __name__ == "__main__":
+    main()

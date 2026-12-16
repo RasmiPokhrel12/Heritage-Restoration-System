@@ -7,7 +7,9 @@ const NAV = [['/restore', 'Restore'], ['/explore', 'Explore'], ['/tours', 'Virtu
 export default function Layout() {
   const { isAdmin } = useAuth();
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
