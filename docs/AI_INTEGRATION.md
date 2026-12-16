@@ -37,7 +37,7 @@ Place these files under `AI_WEIGHTS_DIR` (default: `backend/weights/`):
 
 | File | Provider/source |
 |---|---|
-| `best_unet_damage_model_v4.h5` | `damage_detection/train_unet_damage.py` |
+| `best_unet_damage_model_v3.h5` | `damage_detection/train_unet_damage.py` |
 | `RealESRGAN_x4plus.pth` | Real-ESRGAN x4plus checkpoint used by `enhancement/final_enhance.py` |
 | `heritage_resnet50.keras` | `recognition/train_model.py` |
 | `class_names.json` | Generated beside the recognition model; must match `app/ai/labels.json` |
