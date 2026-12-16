@@ -1,9 +1,11 @@
 """Read-only endpoints used by the public website."""
+from importlib.util import find_spec
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..ai import get_models
+from ..ai.registry import get_model_sources
 from ..config import get_settings
 from ..database import get_db
 from ..models import Artifact, Feedback, HeritageSite, RestorationJob, VirtualTour
@@ -21,9 +23,52 @@ def health(db: Session = Depends(get_db)):
 
 @router.get("/ai/status", tags=["system"])
 def ai_status():
-    """Shows which AI components are mock vs real. Handy while integrating the models."""
-    m = get_models()
-    return {"is_demo": m.is_demo, "components": m.sources}
+    """Report configured providers and missing assets without loading model weights."""
+    settings = get_settings()
+    components = get_model_sources(settings)
+    missing = []
+
+    required_weights = {
+        "damage_detector": "best_unet_damage_model_v4.h5",
+        "enhancer": "RealESRGAN_x4plus.pth",
+        "recognizer": "heritage_resnet50.keras",
+    }
+    for component, filename in required_weights.items():
+        if components[component] == "real" and not (settings.ai_weights_dir / filename).is_file():
+            missing.append(filename)
+    if components["recognizer"] == "real" and not (
+        settings.ai_weights_dir / "class_names.json"
+    ).is_file():
+        missing.append("class_names.json")
+    required_modules = {
+        "damage_detector": "tensorflow",
+        "restorer": "simple_lama_inpainting",
+        "enhancer": "py_real_esrgan",
+        "recognizer": "tensorflow",
+    }
+    checked_modules = set()
+    for component, module in required_modules.items():
+        if components[component] == "real" and module not in checked_modules:
+            checked_modules.add(module)
+            if find_spec(module) is None:
+                missing.append(f"{module} package")
+    if any(mode == "mock" for mode in components.values()):
+        missing.append("real providers (mock mode is test-only)")
+
+    return {
+        "is_demo": any(mode == "mock" for mode in components.values()),
+        "components": components,
+        "ready": not missing,
+        "missing": missing,
+    }
+
+
+def has_monument_record(db: Session, site_id: int) -> bool:
+    return db.scalar(
+        select(Artifact.artifact_id)
+        .where(Artifact.site_id == site_id, Artifact.category == "Monument")
+        .limit(1)
+    ) is not None
 
 
 # ---------- sites ----------
@@ -43,7 +88,8 @@ def get_site(site_id: int, db: Session = Depends(get_db)):
     base = SiteOut.from_model(s).model_dump()
     return SiteDetail(**base,
                       artifacts=[ArtifactOut.from_model(a) for a in s.artifacts],
-                      tours=[tour_summary(t) for t in s.tours if t.published])
+                      tours=[tour_summary(t) for t in s.tours
+                             if t.published and has_monument_record(db, s.site_id)])
 
 
 # ---------- artifacts ----------
@@ -72,12 +118,13 @@ def build_exhibits(db: Session, t: VirtualTour) -> list[ExhibitOut]:
                       image_url=media_url(e["image_path"]), source="curated")
            for e in (t.config or {}).get("exhibits", [])]
     stmt = (select(RestorationJob).join(Artifact, Artifact.artifact_id == RestorationJob.artifact_id)
-            .where(Artifact.site_id == t.site_id, RestorationJob.status == "done", RestorationJob.share_to_tour.is_(True))
+            .where(Artifact.site_id == t.site_id, Artifact.category == "Monument",
+                   RestorationJob.status == "done", RestorationJob.share_to_tour.is_(True))
             .order_by(RestorationJob.created_at.desc()).limit(6))
     for j in db.scalars(stmt):
         if j.restored:
             out.append(ExhibitOut(title=f"Restored: {j.artifact.name}", description=j.artifact.cultural_significance[:220],
-                                  image_url=media_url(j.restored.restored_path), source="restoration",
+                                  image_url=media_url(j.restored.enhanced_path or j.restored.restored_path), source="restoration",
                                   artifact_id=j.artifact_id))
     return out
 
@@ -95,13 +142,21 @@ def tour_out(db: Session, t: VirtualTour) -> TourOut:
 
 @router.get("/tours", response_model=list[TourSummary], tags=["tours"])
 def list_tours(db: Session = Depends(get_db)):
-    return [tour_summary(t) for t in db.scalars(select(VirtualTour).where(VirtualTour.published.is_(True)).order_by(VirtualTour.title))]
+    tours = db.scalars(
+        select(VirtualTour)
+        .where(VirtualTour.published.is_(True))
+        .order_by(VirtualTour.title)
+    )
+    return [
+        tour_summary(t) for t in tours
+        if has_monument_record(db, t.site_id)
+    ]
 
 
 @router.get("/tours/{tour_id}", response_model=TourOut, tags=["tours"])
 def get_tour(tour_id: int, db: Session = Depends(get_db)):
     t = db.get(VirtualTour, tour_id)
-    if not t or not t.published:
+    if not t or not t.published or not has_monument_record(db, t.site_id):
         raise HTTPException(404, "Virtual tour not found.")
     return tour_out(db, t)
 

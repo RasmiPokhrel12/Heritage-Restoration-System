@@ -1,5 +1,5 @@
 """Database engine/session. Works with SQLite today and PostgreSQL later - only DATABASE_URL changes."""
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import get_settings
@@ -33,3 +33,21 @@ def init_db() -> None:
     from . import models  # noqa: F401  (register models)
 
     Base.metadata.create_all(bind=engine)
+    inspector = inspect(engine)
+    with engine.begin() as connection:
+        category_missing = "category" not in {
+            column["name"] for column in inspector.get_columns("artifacts")
+        }
+        if category_missing:
+            connection.exec_driver_sql(
+                "ALTER TABLE artifacts ADD COLUMN category VARCHAR(50) NOT NULL DEFAULT 'Artifact'"
+            )
+            connection.exec_driver_sql(
+                "UPDATE artifacts SET category = 'Monument' WHERE class_label IS NOT NULL"
+            )
+        if "enhanced_path" not in {
+            column["name"] for column in inspector.get_columns("restored_images")
+        }:
+            connection.exec_driver_sql(
+                "ALTER TABLE restored_images ADD COLUMN enhanced_path VARCHAR(300)"
+            )

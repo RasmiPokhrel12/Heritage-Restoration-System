@@ -7,6 +7,7 @@ export default function ArtifactCard({ artifact, compact = false }) {
   return (
     <article className="artifact">
       <h3>{artifact.name}</h3>
+      {artifact.category && <p className="muted">{artifact.category}</p>}
       {rows.length > 0 && (
         <dl className="facts">
           {rows.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}

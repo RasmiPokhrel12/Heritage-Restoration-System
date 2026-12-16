@@ -1,5 +1,6 @@
 import os
 import random
+from pathlib import Path
 import numpy as np
 import cv2
 import tensorflow as tf
@@ -16,6 +17,9 @@ BATCH_SIZE = 4          # reduced from 8 since 224x224 uses ~3x more memory per 
 EPOCHS = 30
 VAL_SPLIT = 0.15
 SEED = 42
+WEIGHTS_DIR = Path(__file__).resolve().parents[1] / 'weights'
+BEST_MODEL_PATH = WEIGHTS_DIR / 'best_unet_damage_model_v4.h5'
+FINAL_MODEL_PATH = WEIGHTS_DIR / 'unet_damage_final_v4.h5'
 
 
 # ---------------- CLAHE preprocessing ----------------
@@ -226,7 +230,8 @@ def main():
     model.compile(optimizer=Adam(learning_rate=1e-3), loss=bce_dice_loss, metrics=[iou_metric, dice_coef])
     model.summary()
 
-    checkpoint = ModelCheckpoint('best_unet_damage_model_v4.h5', monitor='val_iou_metric',
+    WEIGHTS_DIR.mkdir(parents=True, exist_ok=True)
+    checkpoint = ModelCheckpoint(str(BEST_MODEL_PATH), monitor='val_iou_metric',
                                   mode='max', save_best_only=True, verbose=1)
     early_stop = EarlyStopping(monitor='val_iou_metric', mode='max', patience=6, restore_best_weights=True)
 
@@ -244,8 +249,8 @@ def main():
     print(f"Final Validation IoU:  {results[1]:.4f}")
     print(f"Final Validation Dice: {results[2]:.4f}")
 
-    model.save('unet_damage_final_v4.h5')
-    print("\nModel saved as best_unet_damage_model_v4.h5 and unet_damage_final_v4.h5")
+    model.save(FINAL_MODEL_PATH)
+    print(f"\nModels saved to {BEST_MODEL_PATH} and {FINAL_MODEL_PATH}")
     print("(v4 = 224x224 resolution + CLAHE preprocessing, testing improvement on low-contrast damage cases)")
 
 

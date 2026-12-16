@@ -7,6 +7,7 @@ _tmp = tempfile.mkdtemp(prefix="heritage-test-")
 os.environ["STORAGE_DIR"] = _tmp
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp) / 'test.db'}"
 os.environ["AI_PROVIDER"] = "mock"
+os.environ["ENVIRONMENT"] = "testing"
 os.environ["ADMIN_USERNAME"] = "admin"
 os.environ["ADMIN_PASSWORD"] = "test-password"
 os.environ["SEED_ON_STARTUP"] = "true"

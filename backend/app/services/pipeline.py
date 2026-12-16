@@ -83,10 +83,18 @@ def _run(db: Session, job_id: str) -> None:
 
     _set_stage(db, job, "retrieval")
     artifact = db.scalar(select(Artifact).where(Artifact.class_label == rec.label))
+    job.share_to_tour = bool(
+        job.share_to_tour
+        and artifact
+        and artifact.category == "Monument"
+        and artifact.site
+        and any(tour.published for tour in artifact.site.tours)
+    )
 
     restored_row = RestoredImage(
         image_id=job.image_id,
-        restored_path=storage.save_array(enhanced, "restored", "JPEG"),
+        restored_path=storage.save_array(restored, "restored", "JPEG"),
+        enhanced_path=storage.save_array(enhanced, "enhanced", "JPEG"),
         mask_path=storage.save_array(mask, "masks", "PNG"),
         damage_ratio=damage_ratio,
     )

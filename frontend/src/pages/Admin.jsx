@@ -23,7 +23,11 @@ function Overview() {
         <section>
           <h2 className="h3">AI models</h2>
           <ul className="chips">{Object.entries(ai.data.components).map(([k, v]) => <li key={k} className={v === 'real' ? 'chip chip--ok' : 'chip'}>{prettyLabel(k)}: {v}</li>)}</ul>
-          <p className="muted">Switch a component to "real" in backend/.env once its model is ready. See docs/AI_INTEGRATION.md.</p>
+          <p className="muted">
+            {ai.data.ready
+              ? 'Required model assets are present. Model load is verified during image processing.'
+              : `Not ready for real processing: ${ai.data.missing.join(', ')}. See docs/AI_INTEGRATION.md.`}
+          </p>
         </section>
       )}
       <section>
@@ -65,15 +69,16 @@ export default function Admin() {
   };
   const artifactCfg = {
     noun: 'artifact', idKey: 'artifact_id', load: () => api.artifacts(), service: api.adminArtifacts,
-    columns: [{ key: 'name', label: 'Name' }, { key: 'site_name', label: 'Site' }, { key: 'class_label', label: 'AI class', render: (r) => (r.class_label ? prettyLabel(r.class_label) : 'Not linked') }],
+    columns: [{ key: 'name', label: 'Name' }, { key: 'category', label: 'Category' }, { key: 'site_name', label: 'Site' }, { key: 'class_label', label: 'AI class', render: (r) => (r.class_label ? prettyLabel(r.class_label) : 'Not linked') }],
     fields: [
       { name: 'name', label: 'Name', required: true },
       { name: 'site_id', label: 'Site', type: 'select', options: siteOptions },
       { name: 'class_label', label: 'AI class this record belongs to', type: 'select', options: labelOptions, help: 'The recognizer returns a class; this link decides which record is shown.' },
+      { name: 'category', label: 'Category', type: 'select', options: [{ value: 'Artifact', label: 'Artifact' }, { value: 'Monument', label: 'Monument' }] },
       { name: 'historical_period', label: 'Historical period' }, { name: 'location', label: 'Location' }, { name: 'architectural_style', label: 'Architectural style' },
       { name: 'cultural_significance', label: 'Cultural significance', type: 'textarea' }, { name: 'historical_background', label: 'Historical background', type: 'textarea' },
     ],
-    blank: () => ({ name: '', site_id: '', class_label: '', historical_period: '', location: '', architectural_style: '', cultural_significance: '', historical_background: '' }),
+    blank: () => ({ name: '', site_id: '', class_label: '', category: 'Artifact', historical_period: '', location: '', architectural_style: '', cultural_significance: '', historical_background: '' }),
     toPayload: (d) => ({ ...d, site_id: num(d.site_id), class_label: d.class_label || null }),
   };
   const tourCfg = {

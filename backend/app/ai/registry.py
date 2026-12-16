@@ -12,23 +12,34 @@ LABELS_FILE = Path(__file__).with_name("labels.json")
 COMPONENTS = ("damage_detector", "restorer", "enhancer", "recognizer")
 
 
+def get_model_sources(settings: Settings) -> dict[str, str]:
+    sources = {}
+    for comp in COMPONENTS:
+        mode = (getattr(settings, f"ai_{comp}") or settings.ai_provider).lower()
+        if mode not in {"mock", "real"}:
+            raise ValueError(f"Invalid AI mode '{mode}' for {comp}. Use 'mock' or 'real'.")
+        sources[comp] = mode
+    return sources
+
+
 def load_labels() -> list[str]:
     return json.loads(LABELS_FILE.read_text(encoding="utf-8"))
 
 
 def build_models(settings: Settings) -> AIModels:
-    parts, sources = {}, {}
-    for comp in COMPONENTS:
-        mode = (getattr(settings, f"ai_{comp}") or settings.ai_provider).lower()
+    parts = {}
+    sources = get_model_sources(settings)
+    for comp, mode in sources.items():
         if mode == "mock":
+            if settings.environment.lower() != "testing":
+                raise ValueError(
+                    "Mock AI providers are test-only. Configure real models before processing uploads."
+                )
             from .providers import mock as provider
             parts[comp] = getattr(provider, f"build_{comp}")()
         elif mode == "real":
             from .providers import real as provider
             parts[comp] = getattr(provider, f"build_{comp}")(settings.ai_weights_dir)
-        else:
-            raise ValueError(f"Invalid AI mode '{mode}' for {comp}. Use 'mock' or 'real'.")
-        sources[comp] = mode
     log.info("AI components: %s", sources)
     return AIModels(sources=sources, **parts)
 

@@ -25,7 +25,9 @@ npm run dev
 ```
 
 Open http://localhost:5173. The API and interactive docs are at http://localhost:8000 and
-http://localhost:8000/docs. The default configuration uses SQLite and mock AI providers.
+http://localhost:8000/docs. The default configuration uses SQLite and real AI providers. Upload
+processing fails explicitly until all required model files are present; it does not fall back to
+demo predictions.
 Change the development admin password and `SECRET_KEY` in `backend/.env` before deployment.
 
 ## Prepare and train the recognition model
@@ -66,13 +68,16 @@ different contents, the incoming filename is prefixed with its source category i
 overwriting the first file. Re-running the merge is safe for unchanged inputs.
 
 Training saves `weights/heritage_resnet50.keras` and `weights/class_names.json`. The web app's
-recognizer loads these files when `AI_RECOGNIZER=real` is set in `backend/.env`; other pipeline
-components remain mock until their own providers and weights are implemented.
+recognizer loads these files from `AI_WEIGHTS_DIR`.
 
-The optional synthetic-damage/U-Net experiments are available as `python run.py gen-damage` and
-`python run.py train-unet`. They are research scripts and are not yet wired to the web app's
-real damage-detector provider. LaMa and ESRGAN providers are also placeholders; see
-[`../docs/AI_INTEGRATION.md`](../docs/AI_INTEGRATION.md).
+The synthetic-damage/U-Net commands are available as `python run.py gen-damage` and
+`python run.py train-unet`. The U-Net provider expects
+`weights/best_unet_damage_model_v4.h5`. The LaMa and ESRGAN providers are integrated; ESRGAN
+expects `weights/RealESRGAN_x4plus.pth`. See
+[`../docs/AI_INTEGRATION.md`](../docs/AI_INTEGRATION.md) for all required model files.
+
+The mock providers are test-only (`ENVIRONMENT=testing`). They are rejected in development and
+production, and the website withholds any response marked as demo.
 
 ## Checks
 

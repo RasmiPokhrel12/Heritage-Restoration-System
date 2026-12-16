@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -36,6 +36,7 @@ class ArtifactIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     site_id: Optional[int] = None
     class_label: Optional[str] = None
+    category: Literal["Monument", "Artifact"] = "Artifact"
     historical_period: str = ""
     location: str = ""
     architectural_style: str = ""
@@ -116,11 +117,13 @@ class JobOut(BaseModel):
     error: Optional[str] = None
     original_url: Optional[str] = None
     restored_url: Optional[str] = None
+    enhanced_url: Optional[str] = None
     mask_url: Optional[str] = None
     damage_ratio: Optional[float] = None
     recognition: Optional[RecognitionOut] = None
     artifact: Optional[ArtifactOut] = None
     site: Optional[SiteOut] = None
+    tours: list["TourSummary"] = Field(default_factory=list)
     timings: Optional[dict] = None
     share_to_tour: bool = False
     created_at: datetime
@@ -134,13 +137,28 @@ class JobOut(BaseModel):
                                  top_k=[(a, b) for a, b in (j.top_k or [])])
         art = ArtifactOut.from_model(j.artifact) if j.artifact else None
         site = SiteOut.from_model(j.artifact.site) if j.artifact and j.artifact.site else None
+        tours = []
+        if j.artifact and j.artifact.category == "Monument" and j.artifact.site:
+            tours = [
+                TourSummary(
+                    tour_id=t.tour_id,
+                    site_id=t.site_id,
+                    title=t.title,
+                    description=t.description,
+                    published=t.published,
+                    exhibit_count=len((t.config or {}).get("exhibits", [])),
+                )
+                for t in j.artifact.site.tours
+                if t.published
+            ]
         return cls(
             job_id=j.job_id, status=j.status, stage=j.stage, progress=j.progress, is_demo=j.is_demo, error=j.error,
             original_url=media_url(j.image.image_path),
             restored_url=media_url(r.restored_path) if r else None,
+            enhanced_url=media_url(r.enhanced_path) if r else None,
             mask_url=media_url(r.mask_path) if r else None,
             damage_ratio=r.damage_ratio if r else None,
-            recognition=rec, artifact=art, site=site, timings=j.timings,
+            recognition=rec, artifact=art, site=site, tours=tours, timings=j.timings,
             share_to_tour=j.share_to_tour, created_at=j.created_at,
         )
 

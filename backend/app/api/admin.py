@@ -8,7 +8,7 @@ from ..database import get_db
 from ..models import Artifact, Feedback, HeritageSite, RestorationJob, VirtualTour
 from ..schemas import (ArtifactIn, ArtifactOut, FeedbackOut, SiteIn, SiteOut, Stats, TourIn, TourOut, JobOut)
 from .deps import current_admin
-from .public import tour_out
+from .public import has_monument_record, tour_out
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(current_admin)])
 
@@ -117,6 +117,8 @@ def admin_list_tours(db: Session = Depends(get_db)):
 @router.post("/tours", response_model=TourOut, status_code=201)
 def create_tour(body: TourIn, db: Session = Depends(get_db)):
     _get_or_404(db, HeritageSite, body.site_id, "Heritage site")
+    if not has_monument_record(db, body.site_id):
+        raise HTTPException(422, "Virtual tours can only be assigned to sites with monument records.")
     t = VirtualTour(); _apply_tour(t, body)
     db.add(t); db.commit()
     return tour_out(db, t)
@@ -126,6 +128,8 @@ def create_tour(body: TourIn, db: Session = Depends(get_db)):
 def update_tour(tour_id: int, body: TourIn, db: Session = Depends(get_db)):
     t = _get_or_404(db, VirtualTour, tour_id, "Virtual tour")
     _get_or_404(db, HeritageSite, body.site_id, "Heritage site")
+    if not has_monument_record(db, body.site_id):
+        raise HTTPException(422, "Virtual tours can only be assigned to sites with monument records.")
     _apply_tour(t, body); db.commit()
     return tour_out(db, t)
 

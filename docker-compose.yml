@@ -21,7 +21,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:-change-me-to-a-long-random-string-please}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-this-password}
       ENVIRONMENT: production
-      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_PROVIDER: ${AI_PROVIDER:-real}
     volumes:
       - media:/app/storage
       - ./backend/weights:/app/weights     # drop the trained model files here

@@ -103,7 +103,8 @@ def seed_if_empty() -> None:
                                                             description=row["site_desc"], period=row["period"], cover_image=cover)
             sites[row["site"]] = site
             db.add(site); db.flush()
-            db.add(Artifact(site_id=site.site_id, class_label=row["key"], name=row["name"], historical_period=row["period"],
+            db.add(Artifact(site_id=site.site_id, class_label=row["key"], category="Monument",
+                            name=row["name"], historical_period=row["period"],
                             location=row["loc"], architectural_style=row["style"], cultural_significance=row["sig"],
                             historical_background=row["bg"]))
             db.add(VirtualTour(site_id=site.site_id, title=f"{row['site']} gallery",

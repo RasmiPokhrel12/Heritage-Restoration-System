@@ -9,6 +9,7 @@ def test_health_and_ai_status(client):
     assert client.get(f"{API}/health").json()["status"] == "ok"
     st = client.get(f"{API}/ai/status").json()
     assert st["is_demo"] is True and set(st["components"]) == {"damage_detector", "restorer", "enhancer", "recognizer"}
+    assert st["ready"] is False
 
 
 def test_seeded_sites_and_artifacts(client):
@@ -37,9 +38,36 @@ def test_full_restoration_pipeline(client):
     assert job["status"] == "done", job
     assert job["is_demo"] is True
     assert job["restored_url"].startswith("/media/restored/") and job["mask_url"]
+    assert job["enhanced_url"].startswith("/media/enhanced/")
+    assert job["enhanced_url"] != job["restored_url"]
     assert job["recognition"]["label"] and 0 <= job["recognition"]["confidence"] <= 1
     assert job["artifact"] and job["artifact"]["class_label"] == job["recognition"]["label"]
+    assert job["artifact"]["category"] == "Monument"
     assert client.get(job["restored_url"]).status_code == 200
+    assert client.get(job["enhanced_url"]).status_code == 200
+    assert job["tours"] and job["tours"][0]["site_id"] == job["site"]["site_id"]
+
+
+def test_tours_are_not_available_for_artifact_only_sites(client, admin_headers):
+    site = client.post(
+        f"{API}/admin/sites",
+        json={"name": "Artifact-only collection"},
+        headers=admin_headers,
+    )
+    site_id = site.json()["site_id"]
+    artifact = client.post(
+        f"{API}/admin/artifacts",
+        json={"name": "Historic object", "site_id": site_id, "category": "Artifact"},
+        headers=admin_headers,
+    )
+    assert artifact.status_code == 201
+    tour = client.post(
+        f"{API}/admin/tours",
+        json={"site_id": site_id, "title": "Should not publish"},
+        headers=admin_headers,
+    )
+    assert tour.status_code == 422
+    assert client.get(f"{API}/sites/{site_id}").json()["tours"] == []
 
 
 def test_upload_validation(client):
@@ -88,7 +116,11 @@ def test_admin_site_and_artifact_crud(client, admin_headers):
 def test_admin_upload_and_tour(client, admin_headers):
     up = client.post(f"{API}/admin/uploads", files={"file": ("x.png", make_image_bytes(), "image/png")}, headers=admin_headers)
     path = up.json()["path"]
-    sid = client.get(f"{API}/sites").json()[0]["site_id"]
+    sites = client.get(f"{API}/sites").json()
+    sid = next(
+        site["site_id"] for site in sites
+        if client.get(f"{API}/sites/{site['site_id']}").json()["tours"]
+    )
     t = client.post(f"{API}/admin/tours", headers=admin_headers,
                     json={"site_id": sid, "title": "New tour", "exhibits": [{"title": "A", "image_path": path}]})
     assert t.status_code == 201 and t.json()["exhibits"][0]["image_url"] == f"/media/{path}"

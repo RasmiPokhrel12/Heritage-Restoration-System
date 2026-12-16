@@ -61,7 +61,7 @@ Admin: http://localhost:5173/admin/login. Username `admin`, password from `ADMIN
 
 | | Where | Today | Later |
 |---|---|---|---|
-| **AI models** | `backend/app/ai/providers/real.py`, switch with `AI_PROVIDER` in `.env` | OpenCV stand-ins (UI shows a "demo mode" note) | ResNet50 recognition can be trained with `backend/run.py`; LaMa, ESRGAN and damage detection still need providers/weights: see [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) |
+| **AI models** | `backend/app/ai/providers/real.py`, configured by `AI_PROVIDER` in `.env` | Real providers are selected; required model files are not included. Missing models fail the job rather than returning demo output. | Train the U-Net and ResNet50 models and provide the LaMa/ESRGAN weights: see [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) |
 | **Database** | `DATABASE_URL` in `.env` | SQLite file | PostgreSQL: see [docs/POSTGRESQL.md](docs/POSTGRESQL.md) |
 
 ## How the proposal maps to the code

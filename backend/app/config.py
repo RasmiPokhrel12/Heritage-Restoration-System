@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     max_output_side: int = 2048     # outputs are capped to this before saving
 
     # --- AI integration (integration point #1) ---
-    ai_provider: str = "mock"       # "mock" | "real"
+    ai_provider: str = "real"       # "real" in application environments; mock is test-only
     ai_damage_detector: Optional[str] = None
     ai_restorer: Optional[str] = None
     ai_enhancer: Optional[str] = None
