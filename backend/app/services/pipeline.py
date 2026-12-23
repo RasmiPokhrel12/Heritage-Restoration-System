@@ -91,11 +91,20 @@ def _run(db: Session, job_id: str) -> None:
         and any(tour.published for tour in artifact.site.tours)
     )
 
+    output_paths = {
+        "restored": storage.save_array(restored, "restored", "JPEG"),
+        "enhanced": storage.save_array(enhanced, "enhanced", "JPEG"),
+        "mask": storage.save_array(mask, "masks", "PNG"),
+    }
+    for output_name, output_path in output_paths.items():
+        if not storage.abs_path(output_path).is_file():
+            raise FileNotFoundError(f"{output_name} output image was not written: {output_path}")
+
     restored_row = RestoredImage(
         image_id=job.image_id,
-        restored_path=storage.save_array(restored, "restored", "JPEG"),
-        enhanced_path=storage.save_array(enhanced, "enhanced", "JPEG"),
-        mask_path=storage.save_array(mask, "masks", "PNG"),
+        restored_path=output_paths["restored"],
+        enhanced_path=output_paths["enhanced"],
+        mask_path=output_paths["mask"],
         damage_ratio=damage_ratio,
     )
     db.add(restored_row)

@@ -17,6 +17,8 @@ export function useAsync(fn, deps = []) {
   return { ...state, reload: run };
 }
 
+const PROJECT_TITLE = 'Nepal Heritage Revival';
+
 export function useTitle(title) {
-  useEffect(() => { document.title = title ? `${title} · Heritage Vision` : 'Heritage Vision'; }, [title]);
+  useEffect(() => { document.title = title ? `${title} · ${PROJECT_TITLE}` : PROJECT_TITLE; }, [title]);
 }
