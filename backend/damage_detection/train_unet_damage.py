@@ -18,7 +18,7 @@ EPOCHS = 30
 VAL_SPLIT = 0.15
 SEED = 42
 WEIGHTS_DIR = Path(__file__).resolve().parents[1] / 'weights'
-BEST_MODEL_PATH = WEIGHTS_DIR / 'best_unet_damage_model_v3.h5'
+BEST_MODEL_PATH = WEIGHTS_DIR / 'best_unet_damage_model_v4.h5'
 FINAL_MODEL_PATH = WEIGHTS_DIR / 'unet_damage_final_v4.h5'
 
 
