@@ -77,6 +77,12 @@ Admin: http://localhost:5173/admin/login. Username `admin`, password from `ADMIN
 | 4.1.7 Three.js virtual tour | `components/TourScene.jsx` |
 | Non-functional: secure uploads | type, size and decode checks; images re-encoded (metadata stripped); random file names; admin routes need a JWT |
 
+# Heritage Restoration System
+## Live Demo
+to visit the deployed application:
+https://heritage-restoration-system.vercel.app
+
+
 ## Tests
 
 ```bash
