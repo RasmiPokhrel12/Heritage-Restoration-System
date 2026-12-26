@@ -11,5 +11,9 @@ export default defineConfig({
     port: 5173,
     proxy: { '/api': backend, '/media': backend },
   },
+  preview: {
+    port: 4173,
+    proxy: { '/api': backend, '/media': backend },
+  },
   build: { chunkSizeWarningLimit: 1200 },
 });

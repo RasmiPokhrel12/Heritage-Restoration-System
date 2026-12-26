@@ -54,11 +54,13 @@ class RealRestorer:
 
         restored = self.model(PILImage.fromarray(image), PILImage.fromarray(mask, mode="L"))
         result = np.asarray(restored.convert("RGB"), dtype=np.uint8)
-        if result.shape != image.shape:
+        h, w = image.shape[:2]
+        if result.ndim != 3 or result.shape[2] != 3 or result.shape[0] < h or result.shape[1] < w:
             raise ValueError(
-                f"LaMa returned image shape {result.shape}; expected {image.shape}."
+                f"LaMa returned image shape {result.shape}; expected at least ({h}, {w}, 3)."
             )
-        return result
+        # SimpleLama pads inputs up to a multiple of 8 at the bottom/right edges.
+        return result[:h, :w]
 
 
 class RealEnhancer:

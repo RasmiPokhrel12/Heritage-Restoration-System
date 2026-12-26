@@ -61,6 +61,20 @@ def test_real_restorer_passes_rgb_image_and_mask_to_lama(monkeypatch, tmp_path):
     assert result.dtype == np.uint8
 
 
+def test_real_restorer_crops_lama_modulo8_padding(monkeypatch, tmp_path):
+    class PaddedLama:
+        def __call__(self, image, mask):
+            return Image.new("RGB", (40, 56))
+
+    _install_module(monkeypatch, "simple_lama_inpainting", SimpleLama=PaddedLama)
+
+    image = np.zeros((50, 35, 3), dtype=np.uint8)
+    result = RealRestorer(tmp_path).restore(image, np.zeros((50, 35), dtype=np.uint8))
+
+    assert result.shape == image.shape
+    assert result.dtype == np.uint8
+
+
 def test_real_enhancer_uses_esrgan_checkpoint_and_returns_upscaled_image(
     tmp_path, monkeypatch
 ):
