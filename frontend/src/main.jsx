@@ -5,12 +5,6 @@ import './styles/global.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-<<<<<<< HEAD
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-=======
     <App />
->>>>>>> origin/main
   </React.StrictMode>,
 );

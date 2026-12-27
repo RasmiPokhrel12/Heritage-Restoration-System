@@ -7,13 +7,6 @@ import { pct, prettyLabel } from '../utils.js';
 const MAX_MB = 10;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-const PROCESS_STEPS = [
-  { num: '01', label: 'Upload Image' },
-  { num: '02', label: 'AI-Based Damage Restoration' },
-  { num: '03', label: 'Image Enhancement' },
-  { num: '04', label: 'Restored Image' },
-];
-
 const STAGE_LABELS = {
   queued: 'Queued for processing',
   preprocessing: 'Preparing image and normalizing contrast',
@@ -94,31 +87,11 @@ export default function RestorationSection({ onJobUpdate }) {
     <section id="restoration" className="section section--ivory">
       <div className="wrap">
         <header className="section-head">
-          <p className="eyebrow">AI Heritage Restoration</p>
           <h2>Give History a Second Life.</h2>
           <p className="section-desc">
             Every damaged photograph holds a piece of history. Through artificial intelligence, we aim to restore and preserve the visual stories of Nepal&apos;s architectural heritage.
           </p>
         </header>
-
-        <ol className="process-strip" aria-label="Restoration process">
-          {PROCESS_STEPS.map((step, i) => {
-            const stateClass =
-              job?.status === 'failed' && i === currentStep
-                ? 'is-failed'
-                : done || i < currentStep
-                  ? 'is-done'
-                  : i === currentStep && (running || (file && i === 0))
-                    ? 'is-active'
-                    : '';
-            return (
-              <li key={step.num} className={`process-step ${stateClass}`}>
-                <span className="process-step__num">{step.num}</span>
-                <span className="process-step__label">{step.label}</span>
-              </li>
-            );
-          })}
-        </ol>
 
         <div className="workspace">
           <div className="workspace__panel" aria-label="Upload photograph">

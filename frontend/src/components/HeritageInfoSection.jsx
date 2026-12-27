@@ -1,66 +1,14 @@
-import { useEffect, useState } from 'react';
-import { api, media } from '../api/client.js';
-import { useAsync } from '../hooks/useAsync.js';
-import { pct, prettyLabel } from '../utils.js';
+import { media } from '../api/client.js';
+import { pct } from '../utils.js';
 import { scrollToSection } from './Navbar.jsx';
 import { ErrorBox, Loading } from './State.jsx';
 
 export default function HeritageInfoSection({
   restorationJob,
   resolvedMonument,
-  onSelectManualMonument,
-  onClearManualMonument,
   onExploreTour,
 }) {
-  const artifactsState = useAsync(() => api.artifacts(), []);
-  const [selectedArtifactId, setSelectedArtifactId] = useState('');
-  const [lookupBusy, setLookupBusy] = useState(false);
-  const [lookupError, setLookupError] = useState(null);
-
   const hasCompletedJob = Boolean(restorationJob?.status === 'done' && !restorationJob.is_demo);
-  const isUncertain = Boolean(
-    hasCompletedJob &&
-      (!restorationJob.artifact || (restorationJob.recognition?.confidence ?? 0) < 0.5),
-  );
-
-  // Sync dropdown value when resolvedMonument changes
-  useEffect(() => {
-    if (resolvedMonument?.artifact?.artifact_id) {
-      setSelectedArtifactId(String(resolvedMonument.artifact.artifact_id));
-    } else {
-      setSelectedArtifactId('');
-    }
-  }, [resolvedMonument?.artifact?.artifact_id]);
-
-  const applyManualSelection = async (artifactIdStr) => {
-    setSelectedArtifactId(artifactIdStr);
-    setLookupError(null);
-    if (!artifactIdStr) {
-      onClearManualMonument?.();
-      return;
-    }
-    const artifact = (artifactsState.data || []).find(
-      (a) => String(a.artifact_id) === artifactIdStr,
-    );
-    if (!artifact) return;
-
-    setLookupBusy(true);
-    try {
-      let site = null;
-      let tours = [];
-      if (artifact.site_id) {
-        const siteDetail = await api.site(artifact.site_id);
-        site = siteDetail;
-        tours = artifact.category === 'Monument' ? (siteDetail.tours || []) : [];
-      }
-      onSelectManualMonument?.({ artifact, site, tours });
-    } catch (err) {
-      setLookupError(err.message || 'Could not load monument details from the backend.');
-    } finally {
-      setLookupBusy(false);
-    }
-  };
-
   const activeArtifact = resolvedMonument?.artifact || null;
   const activeSite = resolvedMonument?.site || null;
   const activeTours = resolvedMonument?.tours || [];
@@ -80,73 +28,12 @@ export default function HeritageInfoSection({
           </p>
         </header>
 
-        {hasCompletedJob && isUncertain && (
-          <div className="story-notice" role="status">
-            <strong>
-              {restorationJob.artifact
-                ? `Monument identification is uncertain (${pct(restorationJob.recognition?.confidence ?? 0)} confidence).`
-                : 'No matching monument record was automatically identified for this image.'}
-            </strong>{' '}
-            {restorationJob.recognition?.top_k?.length > 0 && (
-              <span>
-                Model candidates:{' '}
-                {restorationJob.recognition.top_k
-                  .map(([lbl, p]) => `${prettyLabel(lbl)} (${pct(p)})`)
-                  .join(', ')}
-                .{' '}
-              </span>
-            )}
-            Please confirm or select the correct monument from the database below.
-          </div>
-        )}
-
-        <div className="heritage-controls">
-          <div className="heritage-controls__field">
-            <label htmlFor="monument-select">
-              {hasCompletedJob ? 'Confirm or Correct Monument' : 'Select Monument Record from Database'}
-            </label>
-            <div className="heritage-controls__row">
-              <select
-                id="monument-select"
-                value={selectedArtifactId}
-                onChange={(e) => applyManualSelection(e.target.value)}
-                disabled={artifactsState.loading || lookupBusy}
-              >
-                <option value="">
-                  {artifactsState.loading
-                    ? 'Loading heritage records…'
-                    : '— Select a monument or artifact —'}
-                </option>
-                {(artifactsState.data || []).map((a) => (
-                  <option key={a.artifact_id} value={String(a.artifact_id)}>
-                    {a.name} ({a.category}{a.location ? ` · ${a.location}` : ''})
-                  </option>
-                ))}
-              </select>
-              {resolvedMonument?.source === 'manual' && (
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm"
-                  onClick={() => applyManualSelection('')}
-                >
-                  Clear Manual Selection
-                </button>
-              )}
-            </div>
-          </div>
-          {artifactsState.error && (
-            <ErrorBox error={artifactsState.error} onRetry={artifactsState.reload} />
-          )}
-          {lookupBusy && <Loading label="Loading monument record" />}
-          {lookupError && <p className="msg msg--error" role="alert">{lookupError}</p>}
-        </div>
-
         {!activeArtifact ? (
           <div className="workspace__empty">
             <p>
               {hasCompletedJob
-                ? 'Select a monument above to view its verified historical background and linked virtual tour.'
-                : 'Restore a heritage photograph above to retrieve its monument information from the database, or choose a monument manually.'}
+                ? 'No verified monument record was identified for this image.'
+                : 'Restore a heritage photograph above to retrieve its monument information from the database.'}
             </p>
           </div>
         ) : (

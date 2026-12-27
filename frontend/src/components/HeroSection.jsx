@@ -12,13 +12,7 @@ export default function HeroSection() {
       <div className="hero__scrim" aria-hidden="true" />
 
       <div className="wrap hero__content">
-        <p className="eyebrow">
-          Kathmandu Valley Architectural Preservation · <span lang="ne">काष्ठमण्डप र नेवारी वास्तुकला</span>
-        </p>
         <h1>Preserving Nepal&apos;s Past, Reimagining Its Future.</h1>
-        <p className="hero__subtitle">
-          Where artificial intelligence meets the timeless beauty of Nepal&apos;s cultural heritage.
-        </p>
         <div className="hero__actions">
           <button
             type="button"

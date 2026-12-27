@@ -14,7 +14,7 @@ export default function Footer() {
         <div>
           <p className="footer__brand">Nepal Heritage Revival</p>
           <p className="footer__desc">
-            Digital preservation platform uniting AI-assisted photograph restoration, Nepalese architectural history, and interactive 3D monument tours.
+    
           </p>
         </div>
 
@@ -36,7 +36,7 @@ export default function Footer() {
 
       <div className="wrap footer__bottom">
         <span>© {new Date().getFullYear()} Nepal Heritage Revival. All rights reserved.</span>
-        <span>Academic Project · Himalaya College of Engineering, Tribhuvan University</span>
+      
       </div>
     </footer>
   );
