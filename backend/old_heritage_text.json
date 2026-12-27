@@ -1,0 +1,86 @@
+{
+  "BhaktapurDurbar": {
+    "historical_period": "Malla period",
+    "location": "Bhaktapur Durbar Square, Bhaktapur",
+    "architectural_style": "Newar palace and temple complex",
+    "cultural_significance": "Part of the Kathmandu Valley World Heritage property and a showcase of Malla-period art and woodcarving.",
+    "historical_background": "Several structures were damaged in the 2015 earthquake and have been under restoration."
+  },
+  "Boudhanath": {
+    "historical_period": "Medieval",
+    "location": "Boudha, Kathmandu",
+    "architectural_style": "Mandala-plan stupa",
+    "cultural_significance": "A major Buddhist pilgrimage site, recognised by the painted eyes on its tower.",
+    "historical_background": "The stupa was damaged in the 2015 earthquake and was repaired in the following years."
+  },
+  "ChanguNarayan": {
+    "historical_period": "Licchavi period onward",
+    "location": "Changunarayan, Bhaktapur",
+    "architectural_style": "Double-roofed pagoda",
+    "cultural_significance": "Regarded as one of the oldest temples in the Kathmandu Valley, rich in stone and metal sculpture.",
+    "historical_background": "The site contains inscriptions from the Licchavi period and was rebuilt in its present form after a fire."
+  },
+  "HanumanDhoka": {
+    "historical_period": "Malla and Shah periods",
+    "location": "Kathmandu Durbar Square",
+    "architectural_style": "Newar palace architecture",
+    "cultural_significance": "The former royal palace complex and the ceremonial centre of the old city.",
+    "historical_background": "Several buildings in the square were damaged in the 2015 earthquake and have been under restoration."
+  },
+  "Nyatapola": {
+    "historical_period": "Malla period",
+    "location": "Taumadhi Square, Bhaktapur",
+    "architectural_style": "Five-tiered pagoda",
+    "cultural_significance": "The tallest pagoda temple in Nepal, famed for the guardian figures on its stairway.",
+    "historical_background": "Built in the early 18th century during the Malla period."
+  },
+  "Pashupatinath": {
+    "historical_period": "Ancient origins; main temple rebuilt in the 17th century",
+    "location": "Pashupati, Kathmandu",
+    "architectural_style": "Pagoda (Newar)",
+    "cultural_significance": "One of the most important Shiva temples in South Asia and a centre of pilgrimage.",
+    "historical_background": "The temple stands on the Bagmati river bank and has been rebuilt and restored several times over the centuries."
+  },
+  "PatanDurbar": {
+    "historical_period": "Malla period",
+    "location": "Patan Durbar Square, Lalitpur",
+    "architectural_style": "Newar palace square with pagoda and shikhara temples",
+    "cultural_significance": "Known for exceptional Newar craftsmanship in wood, stone and metal, including the stone Krishna Mandir.",
+    "historical_background": "Part of the Kathmandu Valley World Heritage property; the Krishna Mandir was built in the 17th century."
+  },
+  "Swayambhunath": {
+    "historical_period": "Ancient origins",
+    "location": "Swayambhu hill, Kathmandu",
+    "architectural_style": "Stupa with gilded spire",
+    "cultural_significance": "One of the oldest religious sites in the valley and a symbol of its religious harmony.",
+    "historical_background": "Often called the Monkey Temple. Parts of the complex were damaged in the 2015 earthquake."
+  },
+  "Inscription": {
+    "historical_period": "Licchavi to Malla periods",
+    "location": "Various sites across the Kathmandu Valley",
+    "architectural_style": "Carved stone or metal inscription",
+    "cultural_significance": "Inscriptions record royal orders, donations and religious events, and are primary sources for the history and languages of Nepal.",
+    "historical_background": "Written in scripts such as Sanskrit and Nepal Bhasa on pillars, slabs and temple walls."
+  },
+  "PrayerWheel": {
+    "historical_period": "Traditional Buddhist practice",
+    "location": "Buddhist sites such as Boudhanath and Swayambhunath",
+    "architectural_style": "Metal cylinder on an axle",
+    "cultural_significance": "In Tibetan Buddhism, spinning a prayer wheel clockwise is believed to carry the same merit as reciting the mantras inside it.",
+    "historical_background": "Wheels are often engraved with or filled with mantras such as Om Mani Padme Hum."
+  },
+  "Statue": {
+    "historical_period": "Various periods",
+    "location": "Temples and durbar squares of the Kathmandu Valley",
+    "architectural_style": "Cast metal or carved stone",
+    "cultural_significance": "Statues of deities, guardian animals and rulers show the religious beliefs and the metal and stone craft traditions of Nepal.",
+    "historical_background": "They are placed at temple entrances, courtyards and squares, many as protectors of the sacred space."
+  },
+  "TempleBell": {
+    "historical_period": "Various periods",
+    "location": "Temples and squares of the Kathmandu Valley",
+    "architectural_style": "Cast metal bell",
+    "cultural_significance": "Ringing a temple bell announces the worshipper to the deity; historic bells also show the casting skill of Nepali artisans.",
+    "historical_background": "Large bells hang in temple courtyards and near entrances."
+  }
+}

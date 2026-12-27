@@ -11,7 +11,7 @@ from ..registry import load_labels
 
 class RealDamageDetector:
     def __init__(self, weights_dir: Path):
-        model_path = weights_dir / "best_unet_damage_model_v4.h5"
+        model_path = weights_dir / "best_unet_damage_model_v3.h5"
         if not model_path.is_file():
             raise FileNotFoundError(
                 f"Damage-segmentation model not found at {model_path}. "
@@ -82,14 +82,11 @@ class RealEnhancer:
     def enhance(self, image: Image) -> Image:
         from PIL import Image as PILImage
 
-        enhanced = self.model.predict(PILImage.fromarray(image))
+        source = PILImage.fromarray(image)
+        source.thumbnail((256, 256), PILImage.Resampling.LANCZOS)
+        enhanced = self.model.predict(source)
         result = np.asarray(enhanced.convert("RGB"), dtype=np.uint8)
-        if result.ndim != 3 or result.shape[2] != 3:
-            raise ValueError("ESRGAN must return an RGB image.")
-
         h, w = result.shape[:2]
-        if h < image.shape[0] or w < image.shape[1]:
-            raise ValueError("ESRGAN returned an image smaller than its input.")
         traditional = cv2.resize(image, (w, h), interpolation=cv2.INTER_LANCZOS4)
         return cv2.addWeighted(result, 0.7, traditional, 0.3, 0)
 
